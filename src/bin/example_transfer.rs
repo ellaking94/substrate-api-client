@@ -38,7 +38,7 @@ fn main() {
     println!("[+] Alice's Account Nonce is {}", nonce);
 
     // generate extrinsic
-    let xt= transfer("//Alice", "//Bob", U256::from(42), nonce, api.genesis_hash);
+    let xt= transfer("//Alice", "//Bob", U256::from(42), nonce, api.genesis_hash.unwrap());
     println!("extrinsic: {:?}", xt);
 
     //send and watch extrinsic until finalized
