@@ -32,7 +32,7 @@ fn main() {
 	env_logger::init();
 	let url = get_node_url_from_cli();
 
-	// initialize api and set the signer (sender) that is used to sign the extrinsics
+	// Initialize api and set the signer (sender) that is used to sign the extrinsics.
 	let from = AccountKeyring::Alice.pair();
 	let client = WsRpcClient::new(&url);
 
@@ -40,37 +40,36 @@ fn main() {
 		.map(|api| api.set_signer(from))
 		.unwrap();
 
-	// Information for Era for mortal transactions
+	// Information for Era for mortal transactions.
 	let head = api.get_finalized_head().unwrap().unwrap();
 	let h: Header = api.get_header(Some(head)).unwrap().unwrap();
 	let period = 5;
-
-	println!("[+] Alice's Account Nonce is {}\n", api.get_nonce().unwrap());
-
-	// define the recipient
-	let to = MultiAddress::Id(AccountKeyring::Bob.to_account_id());
-
 	let tx_params = AssetTipExtrinsicParamsBuilder::new()
 		.era(Era::mortal(period, h.number.into()), head)
 		.tip(0);
 
 	let updated_api = api.set_extrinsic_params_builder(tx_params);
-	let nonce = updated_api.get_nonce().unwrap();
-	// compose the extrinsic with all the element
+
+	// Get the nonce of Alice.
+	let alice_nonce = updated_api.get_nonce().unwrap();
+	println!("[+] Alice's Account Nonce is {}\n", alice_nonce);
+
+	// Define the recipient.
+	let to = MultiAddress::Id(AccountKeyring::Bob.to_account_id());
+
+	// Compose the extrinsic.
 	#[allow(clippy::redundant_clone)]
 	let xt: UncheckedExtrinsicV4<_, _> = compose_extrinsic_offline!(
 		updated_api.clone().signer.unwrap(),
 		RuntimeCall::Balances(BalancesCall::transfer { dest: to.clone(), value: 42 }),
-		updated_api.extrinsic_params(nonce)
+		updated_api.extrinsic_params(alice_nonce)
 	);
 
 	println!("[+] Composed Extrinsic:\n {:?}\n", xt);
 
-	//println!("[+] Encode Extrinsic:\n {:?}\n", xt.hex_encode());
-
-	// send and watch extrinsic until in block
-	let blockh = updated_api.send_extrinsic(xt.hex_encode(), XtStatus::InBlock).unwrap();
-	println!("[+] Transaction got included in block {:?}", blockh);
+	// Send and watch extrinsic until in block.
+	let block_hash = updated_api.send_extrinsic(xt.hex_encode(), XtStatus::InBlock).unwrap();
+	println!("[+] Transaction got included in block {:?}", block_hash);
 }
 
 pub fn get_node_url_from_cli() -> String {
